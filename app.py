@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 
 import cv2
 import numpy as np
@@ -9,6 +10,8 @@ from PIL import Image
 from transformers import pipeline
 
 DEFAULT_MODEL = "prithivMLmods/Deep-Fake-Detector-v2-Model"
+MAX_VIDEO_MB = 100
+MAX_VIDEO_FRAMES = 24
 
 
 @st.cache_resource(show_spinner="Loading the model for the first time…")
@@ -88,6 +91,42 @@ def class_scores(image: Image.Image, model_id: str) -> dict[str, float]:
     if total == 0:
         return {"real": 0.5, "fake": 0.5}
     return {"real": real_score / total, "fake": fake_score / total}
+
+
+def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[Image.Image]:
+    """Read a video and return evenly spaced frames as RGB images."""
+    # Close the temporary file before OpenCV opens it (needed on Windows).
+    with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as temp_video:
+        temp_video.write(video_bytes)
+        video_path = temp_video.name
+
+    capture = cv2.VideoCapture(video_path)
+    try:
+        if not capture.isOpened():
+            raise ValueError("Could not open this video. Try MP4, MOV, or AVI.")
+
+        frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+        if frame_count <= 0:
+            raise ValueError("The video has no readable frames.")
+
+        amount = max(1, min(sample_count, frame_count))
+        frame_indexes = np.linspace(0, frame_count - 1, amount, dtype=int)
+        frames = []
+
+        for frame_index in frame_indexes:
+            capture.set(cv2.CAP_PROP_POS_FRAMES, int(frame_index))
+            ok, frame = capture.read()
+            if ok:
+                # OpenCV reads BGR; PIL expects RGB.
+                rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                frames.append(Image.fromarray(rgb_frame))
+
+        if not frames:
+            raise ValueError("No frames could be read from this video.")
+        return frames
+    finally:
+        capture.release()
+        os.unlink(video_path)
 
 
 def main():
