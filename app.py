@@ -129,6 +129,32 @@ def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[Imag
         os.unlink(video_path)
 
 
+def analyze_video_frames(
+    frames: list[Image.Image],
+    model_id: str,
+) -> dict[str, object]:
+    """Score one face (or the full frame) in each sampled frame."""
+    scores = []
+    frames_with_face = 0
+
+    for frame in frames:
+        faces = find_faces(frame, max_faces=1)
+        if faces:
+            frames_with_face += 1
+            target = faces[0]
+        else:
+            target = frame
+
+        scores.append(class_scores(target, model_id)["fake"])
+
+    return {
+        "scores": scores,
+        "average_fake_score": float(np.mean(scores)),
+        "frames_analyzed": len(scores),
+        "frames_with_face": frames_with_face,
+    }
+
+
 def main():
     st.set_page_config(page_title="Deepfake Detector", page_icon="🕵️")
     st.title("🕵️ Deepfake Detector")
