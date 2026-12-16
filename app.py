@@ -158,48 +158,91 @@ def analyze_video_frames(
 def main():
     st.set_page_config(page_title="Deepfake Detector", page_icon="🕵️")
     st.title("🕵️ Deepfake Detector")
-    st.write("Upload an image to inspect model scores for detected faces.")
+    st.write("Analyze an image or a short video with a pretrained classifier.")
 
     model_id = st.sidebar.text_input(
         "Hugging Face model ID",
         value=os.getenv("DEEPFAKE_MODEL", DEFAULT_MODEL),
     )
-
     st.sidebar.caption(
         "Scores are estimates, not proof. This demo has not been validated for consequential decisions."
     )
 
-    upload = st.file_uploader(
-        "Choose an image",
-        type=["jpg", "jpeg", "png", "webp"],
-    )
+    image_tab, video_tab = st.tabs(["Image", "Video"])
 
-    if upload is None:
-        st.info("Choose an image file to begin.")
-        return
+    with image_tab:
+        upload = st.file_uploader(
+            "Choose an image",
+            type=["jpg", "jpeg", "png", "webp"],
+            key="image_upload",
+        )
 
-    image = Image.open(upload).convert("RGB")
-    st.image(image, caption="Uploaded image", use_container_width=True)
+        if upload is None:
+            st.info("Choose an image file to begin.")
+        else:
+            image = Image.open(upload).convert("RGB")
+            st.image(image, caption="Uploaded image", use_container_width=True)
 
-    if st.button("Analyze image", type="primary"):
-        with st.spinner("Finding faces and analyzing…"):
-            try:
-                faces = find_faces(image)
-                if not faces:
-                    st.info("No face was detected, so the whole image will be analyzed.")
-                    faces = [image]
+            if st.button("Analyze image", type="primary"):
+                with st.spinner("Finding faces and analyzing…"):
+                    try:
+                        faces = find_faces(image)
+                        if not faces:
+                            st.info("No face was detected, so the whole image will be analyzed.")
+                            faces = [image]
 
-                for number, face in enumerate(faces, start=1):
-                    result = class_scores(face, model_id)
-                    st.subheader("Face " + str(number) if len(faces) > 1 else "Result")
-                    left, right = st.columns(2)
-                    left.metric("Real score", f"{result['real']:.1%}")
-                    right.metric("AI-manipulated score", f"{result['fake']:.1%}")
-                    st.progress(result["fake"], text="AI-manipulated score")
+                        for number, face in enumerate(faces, start=1):
+                            result = class_scores(face, model_id)
+                            title = "Face " + str(number) if len(faces) > 1 else "Result"
+                            st.subheader(title)
+                            left, right = st.columns(2)
+                            left.metric("Real score", f"{result['real']:.1%}")
+                            right.metric("AI-manipulated score", f"{result['fake']:.1%}")
+                            st.progress(result["fake"], text="AI-manipulated score")
 
-            except Exception as error:
-                st.error(f"Analysis failed: {error}")
+                    except Exception as error:
+                        st.error(f"Image analysis failed: {error}")
+
+    with video_tab:
+        video_upload = st.file_uploader(
+            "Choose a short video",
+            type=["mp4", "mov", "avi"],
+            key="video_upload",
+        )
+        sample_count = st.slider(
+            "Frames to sample",
+            min_value=4,
+            max_value=MAX_VIDEO_FRAMES,
+            value=12,
+        )
+
+        if video_upload is not None:
+            video_bytes = video_upload.getvalue()
+            if len(video_bytes) > MAX_VIDEO_MB * 1024 * 1024:
+                st.error(f"Please choose a video smaller than {MAX_VIDEO_MB} MB.")
+            else:
+                st.video(video_bytes)
+
+                if st.button("Analyze video", type="primary"):
+                    with st.spinner("Sampling frames and analyzing…"):
+                        try:
+                            frames = sample_video_frames(video_bytes, sample_count)
+                            result = analyze_video_frames(frames, model_id)
+                            st.metric(
+                                "Average AI-manipulated score",
+                                f"{result['average_fake_score']:.1%}",
+                            )
+                            st.caption(
+                                f"Analyzed {result['frames_analyzed']} frames; "
+                                f"detected a face in {result['frames_with_face']}."
+                            )
+                            st.line_chart(
+                                {"AI-manipulated score": result["scores"]}
+                            )
+                        except Exception as error:
+                            st.error(f"Video analysis failed: {error}")
 
 
 if __name__ == "__main__":
     main()
+
