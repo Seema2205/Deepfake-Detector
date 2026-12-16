@@ -1,12 +1,12 @@
 # Deepfake Detector
 
-A Streamlit app that analyzes uploaded images with a pretrained Hugging Face classifier.
+A Streamlit app that analyzes uploaded images and short videos with a pretrained Hugging Face classifier.
 
-## Current milestone: image analysis
+## Features
 
-- Detects up to six faces in an image with OpenCV.
-- Shows Real and AI-manipulated scores for each face.
-- Analyzes the full image if no face is detected.
+- Detect faces in images and show Real and AI-manipulated scores.
+- Sample video frames, score them, and show an average with a simple chart.
+- Change the Hugging Face model in the app sidebar.
 
 ## Run locally
 
@@ -17,10 +17,10 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Model
+## Default model
 
-The default is [prithivMLmods/Deep-Fake-Detector-v2-Model](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model). Change the model in the app sidebar.
+[prithivMLmods/Deep-Fake-Detector-v2-Model](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model)
 
 ## Limitation
 
-Scores are estimates, not proof that media is real or manipulated. The model and this demo have not been validated for consequential decisions.
+Scores are estimates, not proof that media is real or manipulated. This demo has not been validated for consequential decisions.
