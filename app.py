@@ -95,7 +95,7 @@ def class_scores(image: Image.Image, model_id: str) -> dict[str, float]:
     return {"real": real_score / total, "fake": fake_score / total}
 
 
-def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[Image.Image]:
+def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[tuple[float, Image.Image]]:
     """Read a video and return evenly spaced frames as RGB images."""
     # Close the temporary file before OpenCV opens it (needed on Windows).
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as temp_video:
@@ -130,7 +130,7 @@ def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[Imag
             if ok:
                 # OpenCV reads BGR; PIL expects RGB.
                 rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                frames.append(Image.fromarray(rgb_frame))
+                frames.append((float(frame_index / fps), Image.fromarray(rgb_frame)))
 
         if not frames:
             raise ValueError("No frames could be read from this video.")
@@ -141,14 +141,15 @@ def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[Imag
 
 
 def analyze_video_frames(
-    frames: list[Image.Image],
+    frames: list[tuple[float, Image.Image]],
     model_id: str,
 ) -> dict[str, object]:
     """Score one face (or the full frame) in each sampled frame."""
     scores = []
+    timestamps_seconds = []
     frames_with_face = 0
 
-    for frame in frames:
+    for timestamp, frame in frames:
         faces = find_faces(frame, max_faces=1)
         if faces:
             frames_with_face += 1
@@ -156,10 +157,12 @@ def analyze_video_frames(
         else:
             target = frame
 
+        timestamps_seconds.append(timestamp)
         scores.append(class_scores(target, model_id)["fake"])
 
     return {
         "scores": scores,
+        "timestamps_seconds": timestamps_seconds,
         "average_fake_score": float(np.mean(scores)),
         "frames_analyzed": len(scores),
         "frames_with_face": frames_with_face,
@@ -251,6 +254,15 @@ def main():
                             )
                             st.line_chart(
                                 {"AI-manipulated score": result["scores"]}
+                            )
+                            st.dataframe(
+                                [
+                                    {"Time (seconds)": time, "AI-manipulated score": score}
+                                    for time, score in zip(
+                                        result["timestamps_seconds"], result["scores"]
+                                    )
+                                ],
+                                use_container_width=True,
                             )
                         except Exception as error:
                             st.error(f"Video analysis failed: {error}")
