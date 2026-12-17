@@ -264,6 +264,14 @@ def main():
                                 ],
                                 use_container_width=True,
                             )
+                            top_moments = sorted(
+                                zip(result["timestamps_seconds"], result["scores"]),
+                                key=lambda item: item[1],
+                                reverse=True,
+                            )[:3]
+                            st.subheader("Highest-scoring moments")
+                            for time, score in top_moments:
+                                st.write(f"{time:.1f} seconds — {score:.1%}")
                         except Exception as error:
                             st.error(f"Video analysis failed: {error}")
 
