@@ -10,7 +10,9 @@ from PIL import Image
 from transformers import pipeline
 
 DEFAULT_MODEL = "prithivMLmods/Deep-Fake-Detector-v2-Model"
+MAX_IMAGE_MB = 20
 MAX_VIDEO_MB = 100
+MAX_VIDEO_SECONDS = 60
 MAX_VIDEO_FRAMES = 24
 
 
@@ -109,6 +111,15 @@ def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[Imag
         if frame_count <= 0:
             raise ValueError("The video has no readable frames.")
 
+        fps = float(capture.get(cv2.CAP_PROP_FPS))
+        if fps <= 0:
+            raise ValueError("Could not read the video's frame rate.")
+        duration_seconds = frame_count / fps
+        if duration_seconds > MAX_VIDEO_SECONDS:
+            raise ValueError(
+                f"Please choose a video shorter than {MAX_VIDEO_SECONDS} seconds."
+            )
+
         amount = max(1, min(sample_count, frame_count))
         frame_indexes = np.linspace(0, frame_count - 1, amount, dtype=int)
         frames = []
@@ -179,6 +190,8 @@ def main():
 
         if upload is None:
             st.info("Choose an image file to begin.")
+        elif upload.size > MAX_IMAGE_MB * 1024 * 1024:
+            st.error(f"Please choose an image smaller than {MAX_IMAGE_MB} MB.")
         else:
             image = Image.open(upload).convert("RGB")
             st.image(image, caption="Uploaded image", use_container_width=True)
