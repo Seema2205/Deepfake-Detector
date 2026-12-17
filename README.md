@@ -5,9 +5,9 @@ A Streamlit app that analyzes images and short videos with a pretrained Hugging 
 ## Features
 
 - Detect faces in images and show Real and AI-manipulated scores.
-- Sample video frames, score them, and show an average with a chart.
+- Analyze videos up to 60 seconds and 100 MB by sampling frames.
+- Show a score chart, frame timestamps, and the highest-scoring moments.
 - Evaluate a labeled image set and report accuracy, precision, recall, F1, and a confusion matrix.
-- Change the Hugging Face model in the app sidebar or with the evaluator's --model option.
 
 ## Run the app
 
@@ -20,21 +20,13 @@ streamlit run app.py
 
 ## Evaluate a dataset
 
-Arrange images in two folders:
-
-```text
-dataset/
-├── real/
-└── fake/
-```
-
-Then run:
+Arrange images in `real/` and `fake/` folders, then run:
 
 ```bash
-python evaluate.py dataset --output results.json
+python evaluate.py path/to/dataset --output results.json
 ```
 
-Use a held-out test set that was not used to train the model. The report describes this model's performance on that dataset; it does not guarantee accuracy on other media.
+Use a held-out test set that was not used to train the model. The report describes performance on that dataset only.
 
 ## Default model
 
