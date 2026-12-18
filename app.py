@@ -170,8 +170,8 @@ def analyze_video_frames(
 
 
 def main():
-    st.set_page_config(page_title="Deepfake Detector", page_icon="🕵️")
-    st.title("🕵️ Deepfake Detector")
+    st.set_page_config(page_title="Deepfake Detector")
+    st.title(" Deepfake Detector")
     st.write("Analyze an image or a short video with a pretrained classifier.")
 
     model_id = st.sidebar.text_input(
