@@ -143,13 +143,14 @@ def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[tupl
 def analyze_video_frames(
     frames: list[tuple[float, Image.Image]],
     model_id: str,
+    progress_callback=None,
 ) -> dict[str, object]:
     """Score one face (or the full frame) in each sampled frame."""
     scores = []
     timestamps_seconds = []
     frames_with_face = 0
 
-    for timestamp, frame in frames:
+    for index, (timestamp, frame) in enumerate(frames, start=1):
         faces = find_faces(frame, max_faces=1)
         if faces:
             frames_with_face += 1
@@ -159,6 +160,8 @@ def analyze_video_frames(
 
         timestamps_seconds.append(timestamp)
         scores.append(class_scores(target, model_id)["fake"])
+        if progress_callback:
+            progress_callback(index, len(frames))
 
     return {
         "scores": scores,
@@ -249,7 +252,17 @@ def main():
                     with st.spinner("Sampling frames and analyzing…"):
                         try:
                             frames = sample_video_frames(video_bytes, sample_count)
-                            result = analyze_video_frames(frames, model_id)
+                            progress = st.progress(0, text="Analyzing sampled frames…")
+
+                            def update_progress(completed, total):
+                                progress.progress(
+                                    completed / total,
+                                    text=f"Analyzed frame {completed} of {total}",
+                                )
+
+                            result = analyze_video_frames(
+                                frames, model_id, update_progress
+                            )
                             st.metric(
                                 "Average AI-manipulated score",
                                 f"{result['average_fake_score']:.1%}",
