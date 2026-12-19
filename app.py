@@ -206,6 +206,12 @@ def main():
                         if not faces:
                             st.info("No face was detected, so the whole image will be analyzed.")
                             faces = [image]
+                        else:
+                            st.caption("These are the face crops sent to the classifier.")
+                            columns = st.columns(min(len(faces), 3))
+                            for index, face in enumerate(faces):
+                                with columns[index % len(columns)]:
+                                    st.image(face, caption=f"Face {index + 1}")
 
                         for number, face in enumerate(faces, start=1):
                             result = class_scores(face, model_id)
