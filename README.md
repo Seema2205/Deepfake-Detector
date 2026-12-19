@@ -4,9 +4,10 @@ A Streamlit app that analyzes images and short videos with a pretrained Hugging 
 
 ## Features
 
-- Detect faces in images and show Real and AI-manipulated scores.
+- Preview face crops before viewing image scores.
 - Analyze videos up to 60 seconds and 100 MB by sampling frames.
-- Show a score chart, frame timestamps, and the highest-scoring moments.
+- Track analysis progress and inspect frame timestamps and highest-scoring moments.
+- Download per-frame video scores as JSON.
 - Evaluate a labeled image set and report accuracy, precision, recall, F1, and a confusion matrix.
 
 ## Run the app
