@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 
@@ -291,6 +292,26 @@ def main():
                             st.subheader("Highest-scoring moments")
                             for time, score in top_moments:
                                 st.write(f"{time:.1f} seconds — {score:.1%}")
+
+                            report = {
+                                "model": model_id,
+                                "average_ai_manipulated_score": result["average_fake_score"],
+                                "frames": [
+                                    {
+                                        "time_seconds": time,
+                                        "ai_manipulated_score": score,
+                                    }
+                                    for time, score in zip(
+                                        result["timestamps_seconds"], result["scores"]
+                                    )
+                                ],
+                            }
+                            st.download_button(
+                                "Download video scores (JSON)",
+                                data=json.dumps(report, indent=2),
+                                file_name="deepfake-video-scores.json",
+                                mime="application/json",
+                            )
                         except Exception as error:
                             st.error(f"Video analysis failed: {error}")
 
