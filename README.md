@@ -24,10 +24,10 @@ streamlit run app.py
 Arrange images in `real/` and `fake/` folders, then run:
 
 ```bash
-python evaluate.py path/to/dataset --output results.json
+python evaluate.py path/to/dataset --output results.json --csv-output predictions.csv
 ```
 
-Use a held-out test set that was not used to train the model. The report describes performance on that dataset only.
+The JSON file contains summary metrics. The CSV file contains one prediction and both class scores per image. Use a held-out test set that was not used to train the model; the report describes performance on that dataset only.
 
 ## Default model
 
