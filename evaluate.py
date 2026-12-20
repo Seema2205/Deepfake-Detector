@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -34,6 +35,7 @@ def evaluate(dataset_dir: Path, model_id: str) -> dict:
     actual = []
     predicted = []
     skipped = []
+    image_results = []
 
     for number, (path, true_label) in enumerate(items, start=1):
         print(f"[{number}/{len(items)}] {path.name}")
@@ -48,6 +50,7 @@ def evaluate(dataset_dir: Path, model_id: str) -> dict:
 
             actual.append(true_label)
             predicted.append(prediction)
+            image_results.append({"file": str(path), "actual": true_label, "predicted": prediction, "real_score": scores["real"], "fake_score": scores["fake"]})
         except Exception as error:
             skipped.append({"file": str(path), "error": str(error)})
 
@@ -71,6 +74,7 @@ def evaluate(dataset_dir: Path, model_id: str) -> dict:
             output_dict=True,
         ),
         "skipped_files": skipped,
+        "image_results": image_results,
     }
 
 
@@ -81,6 +85,7 @@ def main() -> None:
     parser.add_argument("dataset_dir", type=Path, help="Folder containing real/ and fake/ subfolders.")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Hugging Face image-classification model ID.")
     parser.add_argument("--output", type=Path, help="Optional path for a JSON results file.")
+    parser.add_argument("--csv-output", type=Path, help="Optional path for per-image predictions as CSV.")
     args = parser.parse_args()
 
     try:
@@ -106,6 +111,16 @@ def main() -> None:
     if args.output:
         args.output.write_text(json.dumps(results, indent=2), encoding="utf-8")
         print(f"Saved JSON results to {args.output}")
+
+    if args.csv_output:
+        with args.csv_output.open("w", newline="", encoding="utf-8") as csv_file:
+            writer = csv.DictWriter(
+                csv_file,
+                fieldnames=["file", "actual", "predicted", "real_score", "fake_score"],
+            )
+            writer.writeheader()
+            writer.writerows(results["image_results"])
+        print(f"Saved per-image scores to {args.csv_output}")
 
 
 if __name__ == "__main__":
