@@ -27,7 +27,7 @@ def collect_images(dataset_dir: Path) -> list[tuple[Path, int]]:
     return items
 
 
-def evaluate(dataset_dir: Path, model_id: str) -> dict:
+def evaluate(dataset_dir: Path, model_id: str, threshold: float = 0.5) -> dict:
     items = collect_images(dataset_dir)
     if not items:
         raise ValueError("No supported images found in the real/ and fake/ folders.")
@@ -46,11 +46,11 @@ def evaluate(dataset_dir: Path, model_id: str) -> dict:
             faces = find_faces(image, max_faces=1)
             image_to_score = faces[0] if faces else image
             scores = class_scores(image_to_score, model_id)
-            prediction = 1 if scores["fake"] >= scores["real"] else 0
+            prediction = 1 if scores["fake"] >= threshold else 0
 
             actual.append(true_label)
             predicted.append(prediction)
-            image_results.append({"file": str(path), "actual": true_label, "predicted": prediction, "real_score": scores["real"], "fake_score": scores["fake"]})
+            image_results.append({"file": str(path), "actual": true_label, "predicted": prediction, "real_score": scores["real"], "fake_score": scores["fake"], "threshold": threshold})
         except Exception as error:
             skipped.append({"file": str(path), "error": str(error)})
 
@@ -59,6 +59,7 @@ def evaluate(dataset_dir: Path, model_id: str) -> dict:
 
     return {
         "model": model_id,
+        "fake_threshold": threshold,
         "dataset": str(dataset_dir),
         "images_found": len(items),
         "images_scored": len(actual),
@@ -86,10 +87,14 @@ def main() -> None:
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Hugging Face image-classification model ID.")
     parser.add_argument("--output", type=Path, help="Optional path for a JSON results file.")
     parser.add_argument("--csv-output", type=Path, help="Optional path for per-image predictions as CSV.")
+    parser.add_argument("--threshold", type=float, default=0.5, help="Minimum fake score to label an image fake (0 to 1).")
     args = parser.parse_args()
 
+    if not 0 <= args.threshold <= 1:
+        parser.error("--threshold must be between 0 and 1.")
+
     try:
-        results = evaluate(args.dataset_dir, args.model)
+        results = evaluate(args.dataset_dir, args.model, args.threshold)
     except (FileNotFoundError, ValueError) as error:
         parser.error(str(error))
 
@@ -116,7 +121,7 @@ def main() -> None:
         with args.csv_output.open("w", newline="", encoding="utf-8") as csv_file:
             writer = csv.DictWriter(
                 csv_file,
-                fieldnames=["file", "actual", "predicted", "real_score", "fake_score"],
+                fieldnames=["file", "actual", "predicted", "real_score", "fake_score", "threshold"],
             )
             writer.writeheader()
             writer.writerows(results["image_results"])
