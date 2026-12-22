@@ -22,7 +22,7 @@ Supported formats are JPG, JPEG, PNG, and WEBP. The script checks one detected f
 
 ```bash
 python -m pip install -r requirements.txt
-python evaluate.py path/to/dataset --output results.json
+python evaluate.py path/to/dataset --output results.json --threshold 0.5
 ```
 
 The first run downloads the selected Hugging Face model. You can choose another compatible model with `--model MODEL_ID`.
@@ -30,6 +30,7 @@ The first run downloads the selected Hugging Face model. You can choose another 
 ## Reading the metrics
 
 - **Accuracy:** share of all images classified correctly.
+- **Fake threshold:** minimum fake score needed to label an image fake; it defaults to 0.5.
 - **Precision:** among images called fake, share that are labeled fake.
 - **Recall:** among images labeled fake, share the model found.
 - **F1:** a combined measure of precision and recall.
