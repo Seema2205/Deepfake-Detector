@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from PIL import Image
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.metrics import accuracy_score, balanced_accuracy_score, classification_report, confusion_matrix
 
 from app import DEFAULT_MODEL, class_scores, find_faces
 
@@ -64,7 +64,9 @@ def evaluate(dataset_dir: Path, model_id: str, threshold: float = 0.5) -> dict:
         "images_found": len(items),
         "images_scored": len(actual),
         "images_skipped": len(skipped),
+        "class_counts": {"Real": actual.count(0), "Fake": actual.count(1)},
         "accuracy": accuracy_score(actual, predicted),
+        "balanced_accuracy": balanced_accuracy_score(actual, predicted),
         "confusion_matrix": confusion_matrix(actual, predicted, labels=[0, 1]).tolist(),
         "per_class": classification_report(
             actual,
@@ -102,6 +104,8 @@ def main() -> None:
     print(f"Model: {results['model']}")
     print(f"Images scored: {results['images_scored']} / {results['images_found']}")
     print(f"Accuracy: {results['accuracy']:.3f}")
+    print(f"Balanced accuracy: {results['balanced_accuracy']:.3f}")
+    print(f"Class counts: {results['class_counts']}")
     print("Confusion matrix (rows=true, columns=predicted; Real, Fake):")
     for row in results["confusion_matrix"]:
         print(row)
