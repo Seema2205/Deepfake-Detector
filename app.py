@@ -15,6 +15,7 @@ MAX_IMAGE_MB = 20
 MAX_VIDEO_MB = 100
 MAX_VIDEO_SECONDS = 60
 MAX_VIDEO_FRAMES = 24
+UNCERTAINTY_BAND = 0.10
 
 
 @st.cache_resource(show_spinner="Loading the model for the first time…")
@@ -96,6 +97,11 @@ def class_scores(image: Image.Image, model_id: str) -> dict[str, float]:
     return {"real": real_score / total, "fake": fake_score / total}
 
 
+def is_inconclusive(fake_score: float) -> bool:
+    """Treat scores close to an even split as inconclusive."""
+    return abs(fake_score - 0.5) <= UNCERTAINTY_BAND
+
+
 def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[tuple[float, Image.Image]]:
     """Read a video and return evenly spaced frames as RGB images."""
     # Close the temporary file before OpenCV opens it (needed on Windows).
@@ -146,7 +152,7 @@ def analyze_video_frames(
     model_id: str,
     progress_callback=None,
 ) -> dict[str, object]:
-    """Score one face (or the full frame) in each sampled frame."""
+    """Score detected faces and leave frames without a face unscored."""
     scores = []
     timestamps_seconds = []
     frames_with_face = 0
@@ -155,20 +161,17 @@ def analyze_video_frames(
         faces = find_faces(frame, max_faces=1)
         if faces:
             frames_with_face += 1
-            target = faces[0]
-        else:
-            target = frame
-
-        timestamps_seconds.append(timestamp)
-        scores.append(class_scores(target, model_id)["fake"])
+            timestamps_seconds.append(timestamp)
+            scores.append(class_scores(faces[0], model_id)["fake"])
         if progress_callback:
             progress_callback(index, len(frames))
 
     return {
         "scores": scores,
         "timestamps_seconds": timestamps_seconds,
-        "average_fake_score": float(np.mean(scores)),
+        "average_fake_score": float(np.mean(scores)) if scores else None,
         "frames_analyzed": len(scores),
+        "frames_sampled": len(frames),
         "frames_with_face": frames_with_face,
     }
 
@@ -208,8 +211,10 @@ def main():
                     try:
                         faces = find_faces(image)
                         if not faces:
-                            st.info("No face was detected, so the whole image will be analyzed.")
-                            faces = [image]
+                            st.warning(
+                                "No face was detected, so no prediction was made. "
+                                "Try a clear image with a visible, front-facing face."
+                            )
                         else:
                             st.caption("These are the face crops sent to the classifier.")
                             columns = st.columns(min(len(faces), 3))
@@ -225,6 +230,11 @@ def main():
                             left.metric("Real score", f"{result['real']:.1%}")
                             right.metric("AI-manipulated score", f"{result['fake']:.1%}")
                             st.progress(result["fake"], text="AI-manipulated score")
+                            if is_inconclusive(result["fake"]):
+                                st.warning(
+                                    "Inconclusive: the Real and AI-manipulated scores are "
+                                    "close, so this model did not make a clear prediction."
+                                )
 
                     except Exception as error:
                         st.error(f"Image analysis failed: {error}")
@@ -264,14 +274,25 @@ def main():
                             result = analyze_video_frames(
                                 frames, model_id, update_progress
                             )
+                            if not result["scores"]:
+                                st.warning(
+                                    "No faces were detected in the sampled frames, so no "
+                                    "prediction was made. Try a video with a clear, visible face."
+                                )
+                                return
+
                             st.metric(
                                 "Average AI-manipulated score",
                                 f"{result['average_fake_score']:.1%}",
                             )
                             st.caption(
-                                f"Analyzed {result['frames_analyzed']} frames; "
-                                f"detected a face in {result['frames_with_face']}."
+                                f"Scored {result['frames_analyzed']} face-containing frames "
+                                f"out of {result['frames_sampled']} sampled frames."
                             )
+                            if is_inconclusive(result["average_fake_score"]):
+                                st.warning(
+                                    "Inconclusive: the average score is close to an even split."
+                                )
                             st.line_chart(
                                 {"AI-manipulated score": result["scores"]}
                             )
@@ -318,4 +339,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
