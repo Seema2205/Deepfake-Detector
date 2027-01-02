@@ -304,6 +304,10 @@ def main():
                                 f"Scored {result['frames_analyzed']} face-containing frames "
                                 f"out of {result['frames_sampled']} sampled frames."
                             )
+                            st.caption(
+                                "Average of AI-manipulated scores across sampled frames. "
+                                "This is an estimate, not a video-level probability."
+                            )
                             if is_inconclusive(result["average_fake_score"]):
                                 st.warning(
                                     "Inconclusive: the average score is close to an even split."
