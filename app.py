@@ -119,7 +119,6 @@ def is_inconclusive(fake_score: float) -> bool:
 
 def sample_video_frames(video_bytes: bytes, sample_count: int = 12) -> list[tuple[float, Image.Image]]:
     """Read a video and return evenly spaced frames as RGB images."""
-    # Close the temporary file before OpenCV opens it (needed on Windows).
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as temp_video:
         temp_video.write(video_bytes)
         video_path = temp_video.name

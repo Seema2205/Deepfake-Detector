@@ -10,6 +10,7 @@ A Streamlit app that analyzes images and short videos with a pretrained Hugging 
 - Download per-frame video scores as JSON.
 - Evaluate a labeled image set and report accuracy, balanced accuracy, precision, recall, F1, and a confusion matrix.
 - Compare two model IDs on the same labeled set.
+- Use a pretrained Hugging Face classifier; the project does not train a large model from scratch.
 
 ## Run the app
 
@@ -33,6 +34,14 @@ The JSON file contains summary metrics. The CSV file contains one prediction and
 ## Default model
 
 [prithivMLmods/Deep-Fake-Detector-v2-Model](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model)
+
+## Benchmark
+
+The Kaggle Real and Fake Face Detection dataset is included as a normalized archive in `datasets/real-fake-face-detection.zip`. On this dataset, the pretrained model scored 1,768 of 2,041 images and skipped 273 without a detected face. Accuracy was **50.6%** and balanced accuracy was **50.4%**, which is close to chance. Results are saved in `reports/benchmark-results.json` with per-image predictions in `reports/benchmark-predictions.csv`. These figures describe this dataset only; its `fake` images are manipulated samples and the results do not establish performance on current AI-generated media. See [EVALUATION.md](EVALUATION.md) for details and [DATASET.md](DATASET.md) for attribution and license terms.
+
+## Demo
+
+The app is deployed at <https://deepfake-detector-bktyfperhm4dy9slyfrain.streamlit.app/>. A two-minute recording outline is in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
 
 ## Limitation
 

@@ -44,16 +44,15 @@ def evaluate(dataset_dir: Path, model_id: str, threshold: float = 0.5) -> dict:
                 image = source.convert("RGB")
 
             faces = find_faces(image, max_faces=1)
-            
             if not faces:
                 skipped.append({
                     "file": str(path),
-                    "error": "No face detected"
+                    "error": "No face detected; image was not scored."
                 })
                 continue
-            
+
             scores = class_scores(faces[0], model_id)
-                        prediction = 1 if scores["fake"] >= threshold else 0
+            prediction = 1 if scores["fake"] >= threshold else 0
 
             actual.append(true_label)
             predicted.append(prediction)
@@ -62,7 +61,16 @@ def evaluate(dataset_dir: Path, model_id: str, threshold: float = 0.5) -> dict:
             skipped.append({"file": str(path), "error": str(error)})
 
     if not actual:
-        raise ValueError("No images could be analyzed successfully.")
+        raise ValueError(
+            "No images could be scored. Confirm both folders contain clear faces "
+            "supported by the detector."
+        )
+
+    if set(actual) != {0, 1}:
+        raise ValueError(
+            "The scored dataset must contain at least one image from both real/ and fake/. "
+            "Check skipped files and face detection."
+        )
 
     return {
         "model": model_id,
