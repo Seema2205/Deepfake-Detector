@@ -43,9 +43,16 @@ def evaluate(dataset_dir: Path, model_id: str, threshold: float = 0.5) -> dict:
             with Image.open(path) as source:
                 image = source.convert("RGB")
 
-            faces = find_faces(image, max_faces=1)
-            image_to_score = faces[0] if faces else image
-            scores = class_scores(image_to_score, model_id)
+faces = find_faces(image, max_faces=1)
+
+if not faces:
+    skipped.append({
+        "file": str(path),
+        "error": "No face detected"
+    })
+    continue
+
+scores = class_scores(faces[0], model_id)
             prediction = 1 if scores["fake"] >= threshold else 0
 
             actual.append(true_label)
