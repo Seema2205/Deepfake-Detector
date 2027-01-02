@@ -62,39 +62,54 @@ def find_faces(image: Image.Image, max_faces: int = 6) -> list[Image.Image]:
 
 
 def class_scores(image: Image.Image, model_id: str) -> dict[str, float]:
-    """Return normalized Real and Fake scores from the selected model."""
+    """Return normalized Real and Fake scores."""
+
     classifier = load_classifier(model_id)
-    predictions = classifier(image.convert("RGB"), top_k=None)
+
+    predictions = classifier(
+        image.convert("RGB"),
+        top_k=None
+    )
+
     id2label = classifier.model.config.id2label
 
     real_score = None
     fake_score = None
 
     for prediction in predictions:
-        label = str(prediction["label"])
-        normalized = label.strip().lower()
 
-        # Some Transformers models return LABEL_0 instead of the class name.
-        if normalized.startswith("label_"):
+        label = str(prediction["label"]).strip().lower()
+
+        if label.startswith("label_"):
             try:
-                class_id = int(normalized.split("_")[-1])
-                normalized = str(id2label[class_id]).lower()
+                class_id = int(label.split("_")[-1])
+                label = str(id2label[class_id]).strip().lower()
             except (ValueError, KeyError):
-                pass
+                continue
 
         score = float(prediction["score"])
-        if any(word in normalized for word in ("fake", "manipulated", "synthetic", "ai-generated")):
-            fake_score = score
-        elif any(word in normalized for word in ("real", "authentic", "original")):
+
+        if label in ("real", "realism", "authentic", "original"):
             real_score = score
 
+        elif label in ("fake", "deepfake", "manipulated", "synthetic"):
+            fake_score = score
+
     if real_score is None or fake_score is None:
-        raise ValueError("This model must have Real and Fake class labels.")
+        raise ValueError(
+            f"Could not identify Real and Fake labels. "
+            f"Model labels: {id2label}"
+        )
 
     total = real_score + fake_score
-    if total == 0:
-        return {"real": 0.5, "fake": 0.5}
-    return {"real": real_score / total, "fake": fake_score / total}
+
+    if total <= 0:
+        raise ValueError("Invalid model scores.")
+
+    return {
+        "real": real_score / total,
+        "fake": fake_score / total
+    }
 
 
 def is_inconclusive(fake_score: float) -> bool:
